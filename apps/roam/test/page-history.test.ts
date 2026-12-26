@@ -76,6 +76,17 @@ describe("the page's history moves", () => {
 		assert.deepEqual(window.urls(), ["/a", "/a?modal=me"]);
 	});
 
+	it("a way back replaces in place where the current entry has the key of the one below", async () => {
+		const window = new RecordedWindow([{ url: "/a" }, { url: "/a?modal=me" }]);
+		const history = new PageHistory(window);
+		// Imitate the iOS bug: currentEntry has the right index, but the key of the chat.
+		window.navigation.currentEntry = { ...window.navigation.currentEntry!, key: "e0", url: "http://pi.test/a" };
+		history.backTo(toPage);
+		await turn();
+		assert.deepEqual(window.calls, ["replaceState"], "the address changed, no traversal asked");
+		assert.equal(window.url, "/a");
+	});
+
 	it("a traversal holds the moves after it until it committed", async () => {
 		const window = new RecordedWindow([{ url: "/a" }, { url: "/sheet" }]);
 		const history = new PageHistory(window);
