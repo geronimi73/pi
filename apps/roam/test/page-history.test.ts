@@ -87,6 +87,30 @@ describe("the page's history moves", () => {
 		assert.equal(window.url, "/a");
 	});
 
+	it("a way back the browser refuses replaces in place, and the moves after it go on", async () => {
+		const window = new RecordedWindow([{ url: "/a" }, { url: "/a" }, { url: "/a?modal=me" }]);
+		const history = new PageHistory(window);
+		// Imitate iOS in a sandboxed iframe: going back is refused.
+		window.navigation.traverseTo = () => {
+			const refused = Promise.reject(new DOMException("Invalid state", "SecurityError"));
+			return { committed: refused, finished: refused };
+		};
+		history.backTo(toPage);
+		history.push("/b", plain);
+		await turn();
+		assert.deepEqual(window.urls(), ["/a", "/a", "/a", "/b"]);
+	});
+
+	it("a way back the person's own Back overtakes writes nothing", async () => {
+		const window = new RecordedWindow([{ url: "/x" }, { url: "/a" }, { url: "/a?modal=me" }]);
+		const history = new PageHistory(window);
+		history.backTo(toPage);
+		window.traverse(-2);
+		await turn();
+		assert.deepEqual(window.urls(), ["/x", "/a", "/a?modal=me"]);
+		assert.equal(window.url, "/x");
+	});
+
 	it("a traversal holds the moves after it until it committed", async () => {
 		const window = new RecordedWindow([{ url: "/a" }, { url: "/sheet" }]);
 		const history = new PageHistory(window);
