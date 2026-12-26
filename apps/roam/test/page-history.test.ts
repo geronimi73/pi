@@ -62,6 +62,20 @@ describe("the page's history moves", () => {
 		assert.deepEqual(window.calls, ["pushState", "replaceState"]);
 	});
 
+	it("the page's address is `location`'s where the current entry names another", () => {
+		const window = new RecordedWindow([{ url: "/a" }, { url: "/a?modal=me/profile" }]);
+		const history = new PageHistory(window);
+		// Imitate the iOS bug: currentEntry says we're still in the chat.
+		window.navigation.currentEntry = { ...window.navigation.currentEntry!, url: "http://pi.test/a" };
+		let asked = "";
+		history.replace((here) => {
+			asked = here;
+			return { url: "/a?modal=me", state: {} };
+		});
+		assert.equal(asked, "/a?modal=me/profile");
+		assert.deepEqual(window.urls(), ["/a", "/a?modal=me"]);
+	});
+
 	it("a traversal holds the moves after it until it committed", async () => {
 		const window = new RecordedWindow([{ url: "/a" }, { url: "/sheet" }]);
 		const history = new PageHistory(window);

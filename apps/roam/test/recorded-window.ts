@@ -55,6 +55,9 @@ export class RecordedWindow implements HistoryWindow {
 	readonly #changed: ((event: EntryChange) => void)[] = [];
 	readonly #popped: (() => void)[] = [];
 
+	/** The page's address in full. */
+	readonly location = { href: "" };
+
 	readonly history = {
 		state: null as unknown,
 		pushState: (state: unknown, _unused: string, url?: string | null) => {
@@ -263,6 +266,7 @@ export class RecordedWindow implements HistoryWindow {
 
 	#sync(): void {
 		const entry = this.entries[this.index]!;
+		this.location.href = new URL(entry.url, ORIGIN).href;
 		this.history.state = entry.state;
 		this.navigation.currentEntry = this.#current();
 	}
