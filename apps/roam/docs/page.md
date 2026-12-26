@@ -1089,8 +1089,8 @@ Forward                                                                         
   while the entry it is made on still names that modal route: a fallback that comes after a Close writes nothing.
 - **Close it with `close`** (`ModalRouteProps`; `closeModalRoute`): the sheets over it close first, then back to the
   entry below where it is this page without the modal route and of this document (Forward opens it again), else in
-  place, the key kept (a cold link; after a reload, where a traversal would load the page anew). Every way out calls it:
-  the ×, Escape, a press beside it, a swipe.
+  place, the key kept (a cold link; after a reload, where a traversal would load the page anew; where the browser gives
+  both entries one key, as iOS may in a frame). Every way out calls it: the ×, Escape, a press beside it, a swipe.
 - **Escape:** the innermost active thing takes it. A field being edited inside a modal route (a rename) cancels its edit
   and stops the key there (`event.stopPropagation()` in its `onKeyDown`: Base UI's dismissal listens on the document);
   the next Escape closes the sheet or the modal route.

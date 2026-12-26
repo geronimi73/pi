@@ -51,8 +51,8 @@ export type NavigationEvent = { readonly navigationType: string; readonly info: 
 export type EntryChange = { readonly navigationType: string | null; readonly from: { readonly index: number } };
 
 /**
- * What the owner and the sheets use of the page's window: its history, its navigation, and its `popstate` (a traversal
- * WebKit tells a cross-origin frame by `popstate` alone, no `currententrychange`).
+ * What the owner and the sheets use of the page's window: its address, its history, its navigation, and its `popstate`
+ * (a traversal WebKit tells a cross-origin frame by `popstate` alone, no `currententrychange`).
  */
 export type HistoryWindow = {
 	readonly location: Pick<Location, "href">;
@@ -161,7 +161,7 @@ export class PageHistory {
 		});
 	}
 
-	/** Whether `url` is the current entry's address: its path and query. */
+	/** Whether `url` is the page's address: its path and query. */
 	#isHere(url: string): boolean {
 		const here = new URL(this.#window.location.href);
 		return sameAddress(new URL(url, here), here);
@@ -313,7 +313,8 @@ export class PageHistory {
 
 	/**
 	 * The entry below the current one, where the owner may traverse to it: its key and its address (none: the first the
-	 * page sees, one of no address, or one of another document, which a traversal would load anew: a reload's).
+	 * page sees, one of no address, one with the current entry's key, or one of another document, which a traversal would
+	 * load anew: a reload's).
 	 */
 	#entryBelow(): { readonly key: string; readonly url: URL } | undefined {
 		const { location, navigation } = this.#window;
