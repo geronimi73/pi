@@ -26,7 +26,7 @@ import { BACKGROUND_CONTEXT, reportError } from "../index.ts";
 
 /** What the owner uses of the page's Navigation API. */
 export type HistoryNavigation = {
-	readonly currentEntry: { readonly key: string; readonly index: number; readonly url: string | null } | null;
+	readonly currentEntry: { readonly key: string; readonly index: number } | null;
 	entries(): readonly { readonly key: string; readonly url: string | null; readonly sameDocument: boolean }[];
 	/**
 	 * How the document was loaded: the entry it was loaded from (`null` from another site; a reload's is the entry
@@ -55,6 +55,7 @@ export type EntryChange = { readonly navigationType: string | null; readonly fro
  * WebKit tells a cross-origin frame by `popstate` alone, no `currententrychange`).
  */
 export type HistoryWindow = {
+	readonly location: Pick<Location, "href">;
 	readonly history: Pick<History, "state" | "pushState" | "replaceState">;
 	readonly navigation: HistoryNavigation;
 	addEventListener(type: "popstate", listener: () => void): void;
@@ -162,9 +163,7 @@ export class PageHistory {
 
 	/** Whether `url` is the current entry's address: its path and query. */
 	#isHere(url: string): boolean {
-		const current = this.#window.navigation.currentEntry?.url;
-		if (current === null || current === undefined) return false;
-		const here = new URL(current, "http://page");
+		const here = new URL(this.#window.location.href);
 		return sameAddress(new URL(url, here), here);
 	}
 
@@ -317,19 +316,17 @@ export class PageHistory {
 	 * page sees, one of no address, or one of another document, which a traversal would load anew: a reload's).
 	 */
 	#entryBelow(): { readonly key: string; readonly url: URL } | undefined {
-		const { navigation } = this.#window;
+		const { location, navigation } = this.#window;
 		const current = navigation.currentEntry;
-		if (current === null || current.url === null) return undefined;
+		if (current === null) return undefined;
 		const below = navigation.entries()[current.index - 1];
 		if (below === undefined || below.url === null || !below.sameDocument) return undefined;
-		return { key: below.key, url: new URL(below.url, new URL(current.url, "http://page")) };
+		return { key: below.key, url: new URL(below.url, location.href) };
 	}
 
-	/** The current entry's address: its path and query (none before the page has an entry: `""`). */
+	/** The page's address: its path and query. */
 	#here(): string {
-		const url = this.#window.navigation.currentEntry?.url;
-		if (url === null || url === undefined) return "";
-		const here = new URL(url, "http://page");
+		const here = new URL(this.#window.location.href);
 		return here.pathname + here.search;
 	}
 
