@@ -86,13 +86,17 @@ export type NavigationStep = "push" | "replace" | "renew" | "stay";
 
 /**
  * A move of the history; a stack's push carries what its asker is told; a way back goes to the entry below where it
- * is at its address, else replaces.
+ * is at its address, else replaces; its traversal carries what it writes in place where the browser refuses to go back.
  */
 type Move =
 	| { readonly kind: "push"; readonly url: string | undefined; readonly state: EntryState; readonly told?: Told }
 	| { readonly kind: "replace"; readonly to: Replacement }
 	| { readonly kind: "back"; readonly to: Replacement }
-	| { readonly kind: "traverse"; readonly key: string };
+	| {
+			readonly kind: "traverse";
+			readonly key: string;
+			readonly fallback?: { readonly url: string; readonly state: object };
+	  };
 
 /** The `info` the owner's own traversals carry: a `navigate` event without it is someone else's (the person's). */
 const OWN = Symbol("pi.history");
@@ -242,7 +246,7 @@ export class PageHistory {
 				if (to === undefined) return;
 				const below = this.#entryBelow();
 				if (below !== undefined && sameAddress(new URL(to.url, below.url), below.url))
-					this.#make({ kind: "traverse", key: below.key });
+					this.#make({ kind: "traverse", key: below.key, fallback: to });
 				else this.#replace(to.url, to.state);
 				return;
 			}
@@ -269,13 +273,20 @@ export class PageHistory {
 				// The API always answers both promises; the DOM types mark a WebIDL dictionary's members optional.
 				const { committed, finished } = navigation.traverseTo(move.key, { info: OWN });
 				// Committed, or aborted by the person's own traversal (which dropped what waited): either way the waiting
-				// moves' turn. `finished` settles as `committed` does; nothing waits on it.
-				const over = () =>
+				// moves' turn. Or refused (WebKit in a sandboxed frame): a way back's address in place first. `finished` settles
+				// as `committed` does; nothing waits on it.
+				const over = (fallback?: { readonly url: string; readonly state: object }) =>
 					this.operation(() => {
 						this.#traversing = false;
+						if (fallback !== undefined) this.#replace(fallback.url, fallback.state);
 						this.#run();
 					});
-				committed!.then(over, over);
+				committed!.then(
+					() => over(),
+					(error: unknown) =>
+						// SecurityError: a sandboxed iframe may not go back (iOS), so change the address in place.
+						over(error instanceof DOMException && error.name === "SecurityError" ? move.fallback : undefined),
+				);
 				finished!.catch(() => undefined);
 				return;
 			}
