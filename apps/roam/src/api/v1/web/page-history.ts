@@ -321,6 +321,7 @@ export class PageHistory {
 		if (current === null) return undefined;
 		const below = navigation.entries()[current.index - 1];
 		if (below === undefined || below.url === null || !below.sameDocument) return undefined;
+		if (below.key === current.key) return undefined;
 		return { key: below.key, url: new URL(below.url, location.href) };
 	}
 
